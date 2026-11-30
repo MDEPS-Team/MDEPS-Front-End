@@ -117,6 +117,7 @@ import com.example.mdeps_application.ui.pressScale
 import com.example.mdeps_application.ui.rememberReducedMotion
 import com.example.mdeps_application.ui.staggeredEnter
 import kotlinx.coroutines.launch
+import androidx.compose.material3.TextButton
 
 @Composable
 fun RegisterFlowScreen(
@@ -432,6 +433,8 @@ private fun OrDivider() {
 
 @Composable
 private fun TermsRow(checked: Boolean, error: String?, onToggle: () -> Unit) {
+    var showTerms by rememberSaveable { mutableStateOf(false) }
+    if (showTerms) TermsDialog(onDismiss = { showTerms = false })
     Column {
         Row(
             Modifier
@@ -452,6 +455,9 @@ private fun TermsRow(checked: Boolean, error: String?, onToggle: () -> Unit) {
                 color = Vx.Ink,
                 lineHeight = 18.sp,
             )
+        }
+        TextButton(onClick = { showTerms = true }) {
+            Text(stringResource(R.string.terms_link), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Vx.Blue)
         }
         if (error != null) {
             Text(error, color = Vx.Red, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp))

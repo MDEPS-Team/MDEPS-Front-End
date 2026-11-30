@@ -54,6 +54,9 @@ import com.example.mdeps_application.ui.VxCard
 import com.example.mdeps_application.ui.VxTopBar
 import java.text.DateFormat
 import java.util.Calendar
+import com.example.mdeps_application.gro.ui.HolidayNotice
+import java.time.Instant
+import java.time.ZoneId
 
 @Composable
 fun CreateInitiativeScreen(
@@ -193,6 +196,10 @@ fun CreateInitiativeScreen(
                             showDatePicker(context, gateDateMillis) { gateDateMillis = it }
                         },
                         modifier = Modifier.padding(top = 8.dp),
+                    )
+                    HolidayNotice(
+                        date = Instant.ofEpochMilli(gateDateMillis).atZone(ZoneId.systemDefault()).toLocalDate(),
+                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
             }

@@ -86,6 +86,7 @@ import com.example.mdeps_application.ui.Pill
 import com.example.mdeps_application.ui.Vx
 import com.example.mdeps_application.ui.VxCard
 import com.example.mdeps_application.ui.VxTopBar
+import com.example.mdeps_application.iam.ui.TermsDialog
 
 private val ProfileHeroGradient = Brush.verticalGradient(
     listOf(Color(0xFF0B57D0), Color(0xFF063B8E)),
@@ -103,6 +104,7 @@ fun ProfileScreen(
     val snackbar = LocalAppSnackbarHostState.current
     val scope = rememberCoroutineScope()
     var showSecuritySheet by rememberSaveable { mutableStateOf(false) }
+    var showTerms by rememberSaveable { mutableStateOf(false) }
 
     val avatarUri = user?.avatarUrl?.let(Uri::parse)
     val pickAvatar = rememberLauncherForActivityResult(
@@ -239,6 +241,19 @@ fun ProfileScreen(
             }
 
             OutlinedButton(
+                onClick = { showTerms = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Default.Shield, contentDescription = null, tint = Vx.Blue)
+                Text(
+                    stringResource(R.string.terms_title),
+                    modifier = Modifier.padding(start = 8.dp),
+                    color = Vx.Blue,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            OutlinedButton(
                 onClick = onLogout,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -253,6 +268,8 @@ fun ProfileScreen(
             Spacer(Modifier.height(8.dp))
         }
     }
+
+    if (showTerms) TermsDialog(onDismiss = { showTerms = false })
 
     if (showSecuritySheet) {
         SecuritySheet(

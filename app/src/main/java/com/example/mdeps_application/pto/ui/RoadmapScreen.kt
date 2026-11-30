@@ -113,6 +113,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import com.example.mdeps_application.gro.ui.HolidayNotice
+import java.time.ZoneOffset
 
 private val Amber = Color(0xFFB7791F)
 private const val DAY_MS = 86_400_000L
@@ -981,6 +983,7 @@ private fun AddMilestoneSheetDialog(onDismiss: () -> Unit, onConfirm: (String, L
                     color = Vx.Ink,
                 )
             }
+            HolidayNotice(date = date.toLocalDate())
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 VxButton(
                     text = stringResource(R.string.gro_add_cancel),
@@ -1005,7 +1008,15 @@ private fun AddMilestoneSheetDialog(onDismiss: () -> Unit, onConfirm: (String, L
             onDismissRequest = { showPicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { date = it }
+                    state.selectedDateMillis?.let { picked ->
+                        date = Instant.ofEpochMilli(picked)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                            .atTime(12, 0)
+                            .atZone(ZoneId.systemDefault())
+                            .toInstant()
+                            .toEpochMilli()
+                    }
                     showPicker = false
                 }) { Text(stringResource(R.string.gro_add_confirm)) }
             },

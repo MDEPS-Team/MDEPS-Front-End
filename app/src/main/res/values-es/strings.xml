@@ -903,4 +903,46 @@
     <string name="rm_add_title">Nuevo hito</string>
     <string name="rm_field_title">Nombre del hito</string>
     <string name="rm_field_title_hint">Ej. Salida a producción</string>
+
+    <!-- Terms and Conditions -->
+    <string name="terms_title">Términos y Condiciones y Política de Privacidad</string>
+    <string name="terms_link">Leer Términos y Condiciones</string>
+    <string name="terms_close">Cerrar</string>
+    <string name="terms_updated">Última actualización: 30 de noviembre de 2026</string>
+    <string-array name="terms_headings">
+        <item>1. Objeto</item>
+        <item>2. Aceptación</item>
+        <item>3. Cuenta</item>
+        <item>4. Uso permitido</item>
+        <item>5. Datos que tratamos</item>
+        <item>6. Finalidad</item>
+        <item>7. Protección de datos</item>
+        <item>8. Almacenamiento</item>
+        <item>9. Servicios externos</item>
+        <item>10. Permisos del dispositivo</item>
+        <item>11. Disponibilidad y responsabilidad</item>
+        <item>12. Cambios y contacto</item>
+    </string-array>
+    <string-array name="terms_bodies">
+        <item>Vantage PMO es una aplicación desarrollada por el equipo MDEPS como trabajo académico de la UPC para gestionar proyectos, tareas, riesgos, hitos e indicadores.</item>
+        <item>Al crear una cuenta declaras haber leído y aceptado estos términos y la política de privacidad.</item>
+        <item>Debes registrar datos veraces, proteger tus credenciales y usar el rol que te corresponde (líder de proyecto o dueño de empresa).</item>
+        <item>Solo para fines profesionales o académicos lícitos. No cargues información sin autorización de su titular ni intentes acceder a datos ajenos.</item>
+        <item>Nombre, correo y usuario, fecha de nacimiento, rol, datos de perfil y la información de proyectos que registres. La contraseña se almacena en el servidor de forma cifrada (hash).</item>
+        <item>Crear y autenticar tu cuenta y prestar las funciones de la aplicación. No vendemos tus datos ni los usamos para publicidad.</item>
+        <item>El tratamiento se rige por la Ley N.° 29733, Ley de Protección de Datos Personales, y su reglamento (D.S. 016-2024-JUS). Puedes solicitar el acceso, rectificación, cancelación u oposición sobre tus datos escribiendo a u202211881@upc.edu.pe.</item>
+        <item>La información se guarda en tu dispositivo y en servidores de un proveedor de nube (Railway), que pueden estar fuera del Perú. Las fotos de evidencia se guardan en tu dispositivo.</item>
+        <item>La aplicación consulta los feriados del Perú en el servicio público Nager.Date. Solo envía el año y el código de país; como en toda conexión a internet, el proveedor recibe tu dirección IP.</item>
+        <item>La cámara se usa para tomar evidencias. La biometría es opcional y la gestiona el sistema operativo: la app no recibe ni almacena tu huella. En el dispositivo se guarda lo necesario para mantener tu sesión.</item>
+        <item>Es una versión académica, sin garantía de disponibilidad. No la uses como único registro de información crítica.</item>
+        <item>Los cambios a estos términos se publicarán en la aplicación. Para consultas escribe a u202211881@upc.edu.pe.</item>
+    </string-array>
+
+    <!-- External service: public holidays -->
+    <string name="holiday_loading">Consultando feriados del Perú…</string>
+    <string name="holiday_unavailable">No se pudieron consultar los feriados. Revisa tu conexión.</string>
+    <string name="holiday_on_date">La fecha elegida es feriado en el Perú: %1$s</string>
+    <string name="holiday_next">La fecha no es feriado. Próximo feriado: %1$s (%2$s)</string>
+    <string name="holiday_none">La fecha no es feriado y no quedan más feriados ese año.</string>
+    <string name="holiday_source">Servicio externo: Nager.Date</string>
 </resources>

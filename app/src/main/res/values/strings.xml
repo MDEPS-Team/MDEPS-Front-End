@@ -903,4 +903,46 @@
     <string name="rm_add_title">New milestone</string>
     <string name="rm_field_title">Milestone name</string>
     <string name="rm_field_title_hint">e.g. Go-live</string>
+
+    <!-- Terms and Conditions -->
+    <string name="terms_title">Terms of Service and Privacy Policy</string>
+    <string name="terms_link">Read Terms and Conditions</string>
+    <string name="terms_close">Close</string>
+    <string name="terms_updated">Last updated: November 30, 2026</string>
+    <string-array name="terms_headings">
+        <item>1. Purpose</item>
+        <item>2. Acceptance</item>
+        <item>3. Account</item>
+        <item>4. Permitted use</item>
+        <item>5. Data we process</item>
+        <item>6. Why we process it</item>
+        <item>7. Data protection</item>
+        <item>8. Storage</item>
+        <item>9. External services</item>
+        <item>10. Device permissions</item>
+        <item>11. Availability and liability</item>
+        <item>12. Changes and contact</item>
+    </string-array>
+    <string-array name="terms_bodies">
+        <item>Vantage PMO is an application built by the MDEPS team as an academic project at UPC to manage projects, tasks, risks, milestones and indicators.</item>
+        <item>By creating an account you confirm that you have read and accepted these terms and the privacy policy.</item>
+        <item>You must register truthful data, protect your credentials and use the role that applies to you (project leader or enterprise owner).</item>
+        <item>Lawful professional or academic purposes only. Do not upload information without its owner\'s authorization or try to access other people\'s data.</item>
+        <item>Name, email and username, date of birth, role, profile data and the project information you record. Your password is stored on the server as a hash.</item>
+        <item>To create and authenticate your account and provide the features of the application. We do not sell your data or use it for advertising.</item>
+        <item>Processing is governed by Peru\'s Law No. 29733 on Personal Data Protection and its regulation (D.S. 016-2024-JUS). You may request access, rectification, cancellation or objection by writing to u202211881@upc.edu.pe.</item>
+        <item>Information is stored on your device and on a cloud provider\'s servers (Railway), which may be outside Peru. Evidence photos are stored on your device.</item>
+        <item>The application queries Peru\'s public holidays from the Nager.Date public service. It only sends the year and country code; as with any internet connection, the provider receives your IP address.</item>
+        <item>The camera is used to capture evidence. Biometrics are optional and handled by the operating system: the app never receives or stores your fingerprint. What is needed to keep you signed in is stored on the device.</item>
+        <item>This is an academic version with no availability guarantee. Do not use it as the only record of critical information.</item>
+        <item>Changes to these terms will be published in the application. For questions write to u202211881@upc.edu.pe.</item>
+    </string-array>
+
+    <!-- External service: public holidays -->
+    <string name="holiday_loading">Checking Peru\'s public holidays…</string>
+    <string name="holiday_unavailable">Public holidays could not be loaded. Check your connection.</string>
+    <string name="holiday_on_date">The selected date is a public holiday in Peru: %1$s</string>
+    <string name="holiday_next">Not a holiday. Next public holiday: %1$s (%2$s)</string>
+    <string name="holiday_none">Not a holiday and there are no more holidays that year.</string>
+    <string name="holiday_source">External service: Nager.Date</string>
 </resources>
