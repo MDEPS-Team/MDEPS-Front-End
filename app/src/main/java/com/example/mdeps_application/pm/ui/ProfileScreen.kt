@@ -35,10 +35,8 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -46,7 +44,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -59,9 +56,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,8 +76,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.example.mdeps_application.R
-import com.example.mdeps_application.pm.application.ProfileEvent
 import com.example.mdeps_application.pm.application.ProfileViewModel
+import kotlinx.coroutines.launch
 import com.example.mdeps_application.pm.domain.ProfileDigestFrequency
 import com.example.mdeps_application.pm.domain.ProfileMethodology
 import com.example.mdeps_application.ui.Caption
@@ -99,23 +96,13 @@ fun ProfileScreen(
     viewModel: ProfileViewModel,
     onLogout: () -> Unit,
     onOpenAuditTrail: () -> Unit,
-    onOpenSupport: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val user = state.user
     val context = LocalContext.current
     val snackbar = LocalAppSnackbarHostState.current
+    val scope = rememberCoroutineScope()
     var showSecuritySheet by rememberSaveable { mutableStateOf(false) }
-
-    val fallbackName = stringResource(R.string.home_greeting_fallback_name)
-    val fallbackRole = stringResource(R.string.iam_profile_role_fallback)
-    val displayName = user?.name?.takeIf { it.isNotBlank() }
-        ?: user?.username?.takeIf { it.isNotBlank() }
-        ?: fallbackName
-    val displayUsername = user?.username?.takeIf { it.isNotBlank() }.orEmpty()
-    val displayRole = user?.role?.takeIf { it.isNotBlank() } ?: fallbackRole
-    val displayEmail = user?.email?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.iam_profile_email_unavailable)
 
     val avatarUri = user?.avatarUrl?.let(Uri::parse)
     val pickAvatar = rememberLauncherForActivityResult(
@@ -123,31 +110,6 @@ fun ProfileScreen(
     ) { uri ->
         if (uri != null) {
             viewModel.saveProfileAvatar(context.contentResolver, uri)
-        }
-    }
-
-    LaunchedEffect(state.sessionActive, user?.email) {
-        if (state.sessionActive && user != null) {
-            viewModel.refreshFromBackend()
-        }
-    }
-
-    val profileSyncError = state.profileSyncError
-    LaunchedEffect(profileSyncError) {
-        val message = profileSyncError ?: return@LaunchedEffect
-        snackbar?.showSnackbar(message)
-        viewModel.clearProfileSyncError()
-    }
-
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                ProfileEvent.Saved -> {
-                    showSecuritySheet = false
-                    snackbar?.showSnackbar(context.getString(R.string.iam_profile_saved))
-                }
-                ProfileEvent.SignedOut -> Unit
-            }
         }
     }
 
@@ -188,9 +150,8 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             ProfileHeroCard(
-                name = displayName,
-                username = displayUsername,
-                role = displayRole,
+                name = user?.name.orEmpty(),
+                role = user?.role.orEmpty(),
                 organization = state.operational.workspace.organization,
                 location = state.operational.workspace.location,
                 floor = state.operational.workspace.floorLabel,
@@ -225,8 +186,7 @@ fun ProfileScreen(
             }
 
             AccountSecuritySection(
-                username = displayUsername,
-                email = state.draftEmail.ifBlank { displayEmail },
+                email = state.draftEmail.ifBlank { user?.email.orEmpty() },
                 passwordDaysAgo = state.passwordDaysAgo,
                 onEdit = { showSecuritySheet = true },
                 onPassphraseClick = { showSecuritySheet = true },
@@ -237,45 +197,30 @@ fun ProfileScreen(
                 methodology = state.operational.methodology,
                 digest = state.operational.digest,
                 darkStudio = state.operational.darkStudioTheme,
-                notificationsEnabled = state.operational.notificationsEnabled,
                 onTimezone = viewModel::setTimezone,
                 onMethodology = viewModel::setMethodology,
                 onDigest = viewModel::setDigest,
                 onDarkStudio = viewModel::setDarkStudio,
-                onNotifications = viewModel::setNotificationsEnabled,
             )
 
-            ProfileLanguagePreferenceSection(onLanguageSelected = viewModel::onLanguageSelected)
-
-            if (state.settingsFromServer) {
-                Text(
-                    text = stringResource(R.string.iam_profile_kpis_from_server),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Vx.Green,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
+            ProfileLanguagePreferenceSection(
+                selectedLanguage = state.operational.languageTag,
+                onLanguageChanged = viewModel::setLanguage,
+            )
 
             AccessGovernanceCard(
-                masterRole = displayRole,
                 tenantId = viewModel.vantageTenantId(),
                 auditRecords = state.auditRecordCount,
                 onOpenAudit = onOpenAuditTrail,
             )
 
-            OutlinedButton(
-                onClick = onOpenSupport,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.SupportAgent, contentDescription = null)
-                Text(
-                    stringResource(R.string.support_center_open),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-
             Button(
-                onClick = { viewModel.saveProfile() },
+                onClick = {
+                    viewModel.saveProfile()
+                    scope.launch {
+                        snackbar?.showSnackbar(context.getString(R.string.iam_profile_saved))
+                    }
+                },
                 enabled = !state.isSaving,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Vx.Blue),
@@ -311,10 +256,8 @@ fun ProfileScreen(
     if (showSecuritySheet) {
         SecuritySheet(
             corporateEmail = state.draftEmail.ifBlank { user?.email.orEmpty() },
-            isSaving = state.isSaving,
             onDismiss = { showSecuritySheet = false },
             onEmailChange = viewModel::setDraftEmail,
-            onSaveEmail = { viewModel.saveProfile() },
         )
     }
 }
@@ -322,7 +265,6 @@ fun ProfileScreen(
 @Composable
 private fun ProfileHeroCard(
     name: String,
-    username: String,
     role: String,
     organization: String,
     location: String,
@@ -379,27 +321,8 @@ private fun ProfileHeroCard(
                     )
                 }
                 Spacer(Modifier.height(10.dp))
-                Text(name, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.align(Alignment.CenterHorizontally), color = Vx.Ink)
-                if (username.isNotBlank()) {
-                    Text(
-                        text = stringResource(R.string.iam_profile_username_handle, username),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Vx.Muted,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(top = 4.dp),
-                    )
-                }
-                Text(
-                    role,
-                    color = Vx.Blue,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 4.dp),
-                )
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text(role, color = Vx.Blue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetaChip(Icons.Default.Business, organization, Modifier.weight(1f))
@@ -451,7 +374,6 @@ private fun ProfileKpiCard(
 
 @Composable
 private fun AccountSecuritySection(
-    username: String,
     email: String,
     passwordDaysAgo: Int,
     onEdit: () -> Unit,
@@ -460,19 +382,10 @@ private fun AccountSecuritySection(
     VxCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.iam_profile_account_security), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Vx.Ink)
+                Text(stringResource(R.string.iam_profile_account_security), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 TextButton(onClick = onEdit) {
                     Text(stringResource(R.string.iam_profile_edit), color = Vx.Blue, fontWeight = FontWeight.SemiBold)
                 }
-            }
-            if (username.isNotBlank()) {
-                SecurityRow(
-                    icon = Icons.Default.Person,
-                    title = stringResource(R.string.iam_profile_username_label),
-                    subtitle = stringResource(R.string.iam_profile_username_handle, username),
-                    trailing = {},
-                )
-                HorizontalDivider(color = Vx.Line)
             }
             SecurityRow(
                 icon = Icons.Default.Email,
@@ -558,12 +471,10 @@ private fun PmoPreferencesSection(
     methodology: ProfileMethodology,
     digest: ProfileDigestFrequency,
     darkStudio: Boolean,
-    notificationsEnabled: Boolean,
     onTimezone: (String) -> Unit,
     onMethodology: (ProfileMethodology) -> Unit,
     onDigest: (ProfileDigestFrequency) -> Unit,
     onDarkStudio: (Boolean) -> Unit,
-    onNotifications: (Boolean) -> Unit,
 ) {
     val timezoneOptions = listOf(
         "utc_plus_1" to stringResource(R.string.iam_profile_tz_madrid),
@@ -648,26 +559,12 @@ private fun PmoPreferencesSection(
                     colors = SwitchDefaults.colors(checkedTrackColor = Vx.Blue),
                 )
             }
-
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Notifications, contentDescription = null, tint = Vx.Blue)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(stringResource(R.string.iam_profile_notifications), fontWeight = FontWeight.SemiBold, color = Vx.Ink)
-                    Text(stringResource(R.string.iam_profile_notifications_sub), fontSize = 12.sp, color = Vx.Muted)
-                }
-                Switch(
-                    checked = notificationsEnabled,
-                    onCheckedChange = onNotifications,
-                    colors = SwitchDefaults.colors(checkedTrackColor = Vx.Blue),
-                )
-            }
         }
     }
 }
 
 @Composable
 private fun AccessGovernanceCard(
-    masterRole: String,
     tenantId: String,
     auditRecords: Int,
     onOpenAudit: () -> Unit,
@@ -685,10 +582,9 @@ private fun AccessGovernanceCard(
                 Pill(text = stringResource(R.string.iam_profile_tier_badge), bg = Vx.Surface, fg = Vx.Blue)
             }
             Text(
-                masterRole,
+                stringResource(R.string.iam_profile_master_role),
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 10.dp),
-                color = Vx.Ink,
             )
             Text(stringResource(R.string.iam_profile_master_role_desc), fontSize = 12.sp, color = Vx.Muted)
             Text(

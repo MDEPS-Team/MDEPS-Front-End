@@ -1,28 +1,32 @@
 package com.example.mdeps_application.iam.data.remote
 
-/**
- * REST payloads for IAM. Wire to Retrofit/Ktor when the backend is available.
- */
+import com.google.gson.annotations.SerializedName
+
 data class LoginRequestDto(
-    val username: String,
-    val password: String,
+    @SerializedName("username") val username: String,
+    @SerializedName("password") val password: String,
 )
 
 data class LoginResponseDto(
-    val userId: String,
-    val email: String,
-    val name: String,
-    val role: String,
-    val avatarUrl: String?,
-    val accessToken: String,
-    val refreshToken: String,
-)
+    @SerializedName("token") val token: String? = null,
+    @SerializedName("accessToken") val accessToken: String? = null,
+    @SerializedName("username") val username: String? = null,
+    @SerializedName("email") val email: String? = null,
+    @SerializedName("fullName") val fullName: String? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("role") val role: String? = null,
+    @SerializedName("userId") val userId: String? = null,
+    @SerializedName("id") val id: String? = null,
+) {
+    fun resolvedToken(): String = token?.trim().orEmpty().ifBlank { accessToken?.trim().orEmpty() }
+}
 
-data class TokenRefreshRequestDto(
-    val refreshToken: String,
-)
-
-data class TokenRefreshResponseDto(
-    val accessToken: String,
-    val refreshToken: String,
+data class SignUpRequestDto(
+    @SerializedName("fullName") val fullName: String,
+    @SerializedName("username") val username: String,
+    @SerializedName("role") val role: String,
+    @SerializedName("dateOfBirth") val dateOfBirth: String,
+    @SerializedName("email") val email: String,
+    @SerializedName("password") val password: String,
+    @SerializedName("confirmPassword") val confirmPassword: String,
 )

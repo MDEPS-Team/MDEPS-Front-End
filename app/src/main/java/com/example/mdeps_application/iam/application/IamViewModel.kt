@@ -8,9 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.mdeps_application.iam.domain.AuthRepository
 import com.example.mdeps_application.iam.domain.Credentials
-import com.example.mdeps_application.iam.domain.Token
 import com.example.mdeps_application.iam.domain.User
-import com.example.mdeps_application.iam.domain.repository.IamRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +25,6 @@ data class IamUiState(
 
 class IamViewModel(
     private val authRepository: AuthRepository,
-    private val iamRepository: IamRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(IamUiState())
@@ -45,18 +42,17 @@ class IamViewModel(
         }
     }
 
-    fun signIn(username: String, password: String) {
+    fun signIn(email: String, password: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, isAuthenticated = false) }
-            val trimmedUsername = username.trim()
-            iamRepository.login(trimmedUsername, password).fold(
-                onSuccess = { session ->
-                    persistSession(session.user, session.accessToken)
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = authRepository.login(Credentials(email = email.trim(), password = password))
+            result.fold(
+                onSuccess = { user ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isAuthenticated = true,
-                            user = session.user,
+                            user = user,
                             errorMessage = null,
                         )
                     }
@@ -78,20 +74,11 @@ class IamViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             runCatching {
-                val storedToken = authRepository.getToken().first()
-                if (storedToken != null) {
-                    // REST hook: authApiService.refreshToken(TokenRefreshRequestDto(...))
-                    require(storedToken.accessToken.isNotBlank()) { "Stored session is invalid." }
-                }
-                authRepository.login(
-                    Credentials(
-                        email = BIOMETRIC_BOOTSTRAP_EMAIL,
-                        password = BIOMETRIC_BOOTSTRAP_PASSWORD,
-                    ),
-                ).getOrThrow()
+                val storedToken = requireNotNull(authRepository.getToken().first()) { "No stored session." }
+                require(storedToken.accessToken.isNotBlank()) { "Stored session is invalid." }
+                requireNotNull(authRepository.observeUserProfile().first()) { "No stored profile." }
             }.fold(
                 onSuccess = { user ->
-                    persistSession(user)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -141,35 +128,12 @@ class IamViewModel(
         }
     }
 
-    private suspend fun persistSession(user: User, accessToken: String) {
-        authRepository.saveUserProfile(user)
-        authRepository.saveToken(
-            Token(
-                accessToken = accessToken,
-                refreshToken = accessToken,
-            ),
-        )
-    }
-
-    private suspend fun persistSession(user: User) {
-        persistSession(
-            user,
-            "mock-access-${user.id}",
-        )
-    }
-
     companion object {
-        private const val BIOMETRIC_BOOTSTRAP_EMAIL = "biometric@vantage.internal"
-        private const val BIOMETRIC_BOOTSTRAP_PASSWORD = "biometric-gate"
-
-        fun factory(
-            authRepository: AuthRepository,
-            iamRepository: IamRepository,
-        ): ViewModelProvider.Factory =
+        fun factory(authRepository: AuthRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return IamViewModel(authRepository, iamRepository) as T
+                    return IamViewModel(authRepository) as T
                 }
             }
     }

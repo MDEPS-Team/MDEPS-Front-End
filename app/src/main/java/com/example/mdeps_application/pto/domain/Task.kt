@@ -22,6 +22,16 @@ data class Task(
     val assignee: String? = null,
     val storyPoints: Int = DEFAULT_STORY_POINTS,
     val description: String? = null,
+    val boardId: Int = 0,
+    val projectName: String = "",
+    val assigneeAvatar: String = "",
+    val assigneeColor: String = "",
+    val priorityColor: String = "",
+    val comments: Int = 0,
+    val attachments: Int = 0,
+    val dueDateWire: String = "",
+    val progress: Int = if (isCompleted) 100 else 0,
+    val department: String = "",
 ) {
     /**
      * Estado coherente con [isCompleted]: el resto de la app (detalle de proyecto, analítica)

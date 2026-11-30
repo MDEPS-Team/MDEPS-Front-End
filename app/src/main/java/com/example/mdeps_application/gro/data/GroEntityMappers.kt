@@ -32,6 +32,8 @@ internal fun MilestoneEntity.toDomain(): Milestone =
         title = title,
         targetDate = target_date,
         isReached = is_reached,
+        type = type,
+        dateWire = date_wire,
     )
 
 internal fun Milestone.toEntity(): MilestoneEntity =
@@ -41,4 +43,6 @@ internal fun Milestone.toEntity(): MilestoneEntity =
         title = title,
         target_date = targetDate,
         is_reached = isReached,
+        type = type,
+        date_wire = dateWire,
     )

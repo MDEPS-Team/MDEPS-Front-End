@@ -28,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,27 +46,27 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.mdeps_application.ass.application.AnalyticsViewModel
+import com.example.mdeps_application.ass.data.LiveAnalyticsRepository
+import com.example.mdeps_application.ass.data.remote.AnalyticsApiService
 import com.example.mdeps_application.ass.ui.AnalyticsScreen
 import com.example.mdeps_application.gro.application.GroViewModel
 import com.example.mdeps_application.gro.data.OfflineFirstMilestoneRepository
-import com.example.mdeps_application.ass.data.repository.InsightsRepositoryImpl
 import com.example.mdeps_application.gro.data.OfflineFirstRiskRepository
-import com.example.mdeps_application.gro.data.repository.ApiBackedRiskRepository
+import com.example.mdeps_application.gro.data.remote.RiskApiService
 import com.example.mdeps_application.gro.data.local.GroDatabase
 import com.example.mdeps_application.gro.ui.MilestoneTimelineScreen
 import com.example.mdeps_application.gro.ui.RiskMatrixScreen
 import com.example.mdeps_application.iam.application.IamViewModel
 import com.example.mdeps_application.pm.application.ProfileViewModel
-import com.example.mdeps_application.pm.application.SupportCenterViewModel
-import com.example.mdeps_application.pm.data.repository.SupportRepositoryImpl
-import com.example.mdeps_application.pm.ui.SupportCenterSheet
-import com.example.mdeps_application.core.network.NetworkServices
-import com.example.mdeps_application.core.network.SessionUnauthorizedNotifier
-import com.example.mdeps_application.iam.data.dataStoreAuthRepository
-import com.example.mdeps_application.iam.data.repository.IamRepositoryImpl
+import com.example.mdeps_application.core.network.RetrofitClient
+import com.example.mdeps_application.iam.data.remote.AuthApiService
+import com.example.mdeps_application.iam.data.DataStoreAuthRepository
 import com.example.mdeps_application.pm.data.DataStoreProfileRepository
-import com.example.mdeps_application.pm.data.repository.UserProfileRepositoryImpl
-import com.example.mdeps_application.pm.data.repository.UserSettingsRepositoryImpl
+import com.example.mdeps_application.pm.data.RemoteProfileSyncRepository
+import com.example.mdeps_application.pm.data.UserSettingsSyncRepository
+import com.example.mdeps_application.pm.data.remote.ProfileApiService
+import com.example.mdeps_application.pm.data.remote.UserSettingsApiService
+import com.example.mdeps_application.iam.data.iamAuthDataStore
 import com.example.mdeps_application.pm.data.profileDataStore
 import com.example.mdeps_application.iam.ui.LoginScreen
 import com.example.mdeps_application.iam.ui.PasswordRecoveryScreen
@@ -85,10 +84,9 @@ import androidx.compose.animation.togetherWith
 import com.example.mdeps_application.pm.ui.ProfileScreen
 import com.example.mdeps_application.pto.application.PtoViewModel
 import com.example.mdeps_application.pto.data.OfflineFirstProjectRepository
-import com.example.mdeps_application.pto.data.ProjectBoardRegistry
-import com.example.mdeps_application.pto.data.repository.AgendaRepositoryImpl
-import com.example.mdeps_application.pto.data.repository.ApiBackedProjectRepository
 import com.example.mdeps_application.pto.data.local.PtoDatabase
+import com.example.mdeps_application.pto.data.remote.ProjectApiService
+import com.example.mdeps_application.pto.data.remote.CollaborationTaskApiService
 import com.example.mdeps_application.pto.ui.HomeScreen
 import com.example.mdeps_application.pto.ui.ProjectDetailScreen
 import com.example.mdeps_application.pto.ui.CreateInitiativeScreen
@@ -166,11 +164,9 @@ fun VantagePmoApp() {
 
     MDEPS_APPLICATIONTheme(darkTheme = darkStudio) {
         if (!sessionUnlocked) {
-            val authRepository = remember { context.dataStoreAuthRepository() }
-            val iamRepository = remember { IamRepositoryImpl(NetworkServices.iam) }
-            val iamViewModel: IamViewModel = viewModel(
-                factory = IamViewModel.factory(authRepository, iamRepository),
-            )
+            val authApi = remember { RetrofitClient.createService(context, AuthApiService::class.java) }
+            val authRepository = remember { DataStoreAuthRepository(context.iamAuthDataStore, authApi) }
+            val iamViewModel: IamViewModel = viewModel(factory = IamViewModel.factory(authRepository))
             val iamState by iamViewModel.uiState.collectAsStateWithLifecycle()
             var enteringFromRecovery by remember { mutableStateOf(false) }
             LaunchedEffect(iamState.isAuthenticated, enteringFromRecovery) {
@@ -209,7 +205,7 @@ fun VantagePmoApp() {
                     AuthRoute.Register -> {
                         val registrationViewModel: RegistrationViewModel = viewModel(
                             key = "registration_$flowNonce",
-                            factory = RegistrationViewModel.factory(authRepository, iamRepository),
+                            factory = RegistrationViewModel.factory(authRepository),
                         )
                         RegisterFlowScreen(
                             viewModel = registrationViewModel,
@@ -240,63 +236,59 @@ fun VantagePmoApp() {
                     authRoute = AuthRoute.Login
                     sessionUnlocked = false
                 },
-                onSessionExpired = {
-                    authRoute = AuthRoute.Login
-                    sessionUnlocked = false
-                },
             )
         }
     }
 }
 
 @Composable
-private fun MainShell(
-    onLogout: () -> Unit,
-    onSessionExpired: () -> Unit = onLogout,
-) {
+private fun MainShell(onLogout: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val context = LocalContext.current
 
-    val authRepository = remember { context.dataStoreAuthRepository() }
-    val iamRepository = remember { IamRepositoryImpl(NetworkServices.iam) }
-    val iamViewModel: IamViewModel = viewModel(
-        factory = IamViewModel.factory(authRepository, iamRepository),
-    )
+    val authApi = remember { RetrofitClient.createService(context, AuthApiService::class.java) }
+    val authRepository = remember { DataStoreAuthRepository(context.iamAuthDataStore, authApi) }
+    val iamViewModel: IamViewModel = viewModel(factory = IamViewModel.factory(authRepository))
 
-    val ptoDao = remember { PtoDatabase.create(context.applicationContext).projectDao() }
-    val projectBoardRegistry = remember { ProjectBoardRegistry() }
-    val ptoRepository = remember {
-        ApiBackedProjectRepository(
-            local = OfflineFirstProjectRepository(ptoDao),
-            api = NetworkServices.pto,
-            authRepository = authRepository,
-            boardRegistry = projectBoardRegistry,
-        )
-    }
+    val ptoDatabase = remember { PtoDatabase.create(context.applicationContext) }
     val groDatabase = remember {
         GroDatabase.create(context.applicationContext)
     }
-    val riskRepository = remember {
-        ApiBackedRiskRepository(
-            local = OfflineFirstRiskRepository(groDatabase.riskDao()),
-            api = NetworkServices.gro,
-            projectRepository = ptoRepository,
+    val projectApi = remember { RetrofitClient.createService(context, ProjectApiService::class.java) }
+    val taskApi = remember { RetrofitClient.createService(context, CollaborationTaskApiService::class.java) }
+    val analyticsApi = remember { RetrofitClient.createService(context, AnalyticsApiService::class.java) }
+    val liveAnalyticsRepository = remember { LiveAnalyticsRepository(analyticsApi, authRepository) }
+    val ptoRepository = remember {
+        OfflineFirstProjectRepository(
+            projectDao = ptoDatabase.projectDao(),
+            milestoneDao = groDatabase.milestoneDao(),
+            projectApi = projectApi,
+            taskApi = taskApi,
         )
     }
-    val insightsRepository = remember {
-        InsightsRepositoryImpl(NetworkServices.ass, NetworkServices.pto)
+    val riskApi = remember { RetrofitClient.createService(context, RiskApiService::class.java) }
+    val riskRepository = remember {
+        OfflineFirstRiskRepository(
+            riskDao = groDatabase.riskDao(),
+            projectDao = ptoDatabase.projectDao(),
+            api = riskApi,
+        )
     }
-    val milestoneRepository = remember { OfflineFirstMilestoneRepository(groDatabase.milestoneDao()) }
-    val agendaRepository = remember { AgendaRepositoryImpl(NetworkServices.agenda) }
+    val milestoneRepository = remember {
+        OfflineFirstMilestoneRepository(
+            milestoneDao = groDatabase.milestoneDao(),
+            projectDao = ptoDatabase.projectDao(),
+            projectApi = projectApi,
+        )
+    }
     val ptoViewModel: PtoViewModel = viewModel(
         factory = PtoViewModel.factory(
             projectRepository = ptoRepository,
             riskRepository = riskRepository,
             milestoneRepository = milestoneRepository,
-            agendaRepository = agendaRepository,
-            authRepository = authRepository,
+            liveAnalyticsRepository = liveAnalyticsRepository,
         ),
     )
     val kanbanViewModel: KanbanViewModel = viewModel(factory = KanbanViewModel.factory(ptoRepository))
@@ -312,7 +304,7 @@ private fun MainShell(
             projectRepository = ptoRepository,
             riskRepository = riskRepository,
             milestoneRepository = milestoneRepository,
-            insightsRepository = insightsRepository,
+            liveAnalyticsRepository = liveAnalyticsRepository,
         ),
     )
     val governancePreferencesStore = remember { GovernancePreferencesStore(context.governanceDataStore) }
@@ -322,36 +314,27 @@ private fun MainShell(
             projectRepository = ptoRepository,
             riskRepository = riskRepository,
             milestoneRepository = milestoneRepository,
-            insightsRepository = insightsRepository,
         ),
     )
     val profileRepository = remember { DataStoreProfileRepository(context.profileDataStore) }
-    val userProfileRepository = remember { UserProfileRepositoryImpl(NetworkServices.pm) }
-    val userSettingsRepository = remember { UserSettingsRepositoryImpl(NetworkServices.pm) }
+    val profileApi = remember { RetrofitClient.createService(context, ProfileApiService::class.java) }
+    val remoteProfileRepository = remember { RemoteProfileSyncRepository(profileApi, authRepository) }
+    val userSettingsApi = remember { RetrofitClient.createService(context, UserSettingsApiService::class.java) }
+    val userSettingsRepository = remember {
+        UserSettingsSyncRepository(userSettingsApi, authRepository, profileRepository)
+    }
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModel.factory(
             authRepository = authRepository,
-            userProfileRepository = userProfileRepository,
             profileRepository = profileRepository,
             projectRepository = ptoRepository,
             riskRepository = riskRepository,
             milestoneRepository = milestoneRepository,
             governancePreferencesStore = governancePreferencesStore,
+            remoteProfileRepository = remoteProfileRepository,
             userSettingsRepository = userSettingsRepository,
         ),
     )
-
-    LaunchedEffect(Unit) {
-        profileViewModel.refreshFromBackend()
-        delay(800)
-        ptoViewModel.refreshRemoteAgenda()
-    }
-
-    val supportRepository = remember { SupportRepositoryImpl(NetworkServices.support) }
-    val supportCenterViewModel: SupportCenterViewModel = viewModel(
-        factory = SupportCenterViewModel.factory(supportRepository),
-    )
-    var showSupportCenter by remember { mutableStateOf(false) }
 
     val onProjectFlow = destination?.route?.startsWith("project_details") == true
     val onGroFlow = destination?.route?.startsWith("gro_") == true
@@ -371,16 +354,6 @@ private fun MainShell(
         .collectAsStateWithLifecycle(initialValue = null)
     var onboardingStep by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val sessionExpiredMessage = stringResource(R.string.iam_session_expired)
-
-    LaunchedEffect(Unit) {
-        SessionUnauthorizedNotifier.events.collect {
-            authRepository.clearSession()
-            iamViewModel.endActiveSession()
-            snackbarHostState.showSnackbar(sessionExpiredMessage)
-            onSessionExpired()
-        }
-    }
 
     CompositionLocalProvider(LocalAppSnackbarHostState provides snackbarHostState) {
         Scaffold(
@@ -413,10 +386,6 @@ private fun MainShell(
         },
     ) { inner ->
         val goProfile = { nav.navigateTab(Tab.Profile.route) }
-        val openSupportCenter = {
-            showSupportCenter = true
-            supportCenterViewModel.refresh()
-        }
         val iamState by iamViewModel.uiState.collectAsStateWithLifecycle()
         val analyticsState by analyticsViewModel.uiState.collectAsStateWithLifecycle()
         val riskCountByProject = analyticsState.projectsWithHighRisks.associate {
@@ -433,7 +402,6 @@ private fun MainShell(
                 HomeScreen(
                     viewModel = ptoViewModel,
                     analyticsViewModel = analyticsViewModel,
-                    riskCountByProject = riskCountByProject,
                     userDisplayName = displayName,
                     userRole = iamState.user?.role,
                     onProjectClick = openProject,
@@ -451,7 +419,6 @@ private fun MainShell(
                     },
                     onOpenKanban = { nav.navigate(kanbanRoute()) { launchSingleTop = true } },
                     onProfile = goProfile,
-                    onOpenSupport = openSupportCenter,
                 )
             }
             composable(Tab.Projects.route) {
@@ -542,7 +509,6 @@ private fun MainShell(
                     viewModel = profileViewModel,
                     onLogout = endSession,
                     onOpenAuditTrail = { nav.navigateTab(Tab.Governance.route) },
-                    onOpenSupport = openSupportCenter,
                 )
             }
             composable(ROUTE_CREATE) {
@@ -639,12 +605,6 @@ private fun MainShell(
             }
         }
     }
-
-        SupportCenterSheet(
-            visible = showSupportCenter,
-            viewModel = supportCenterViewModel,
-            onDismiss = { showSupportCenter = false },
-        )
 
         if (onboardingCompleted == false) {
             OnboardingDialog(

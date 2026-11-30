@@ -14,10 +14,9 @@ import com.example.mdeps_application.pto.domain.ProjectRepository
 import com.example.mdeps_application.pto.domain.ProjectStatus
 import com.example.mdeps_application.pto.domain.Task
 import com.example.mdeps_application.R
-import com.example.mdeps_application.ass.domain.ExecutiveReportSummary
-import com.example.mdeps_application.ass.domain.InsightsRepository
-import com.example.mdeps_application.ass.domain.RemoteAnalyticsOverlay
 import com.example.mdeps_application.pto.domain.parseInitiativeDomains
+import com.example.mdeps_application.ass.data.LiveAnalyticsRepository
+import com.example.mdeps_application.ass.data.LiveAnalyticsSummary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,14 +65,13 @@ data class AnalyticsUiState(
     val budgetSlices: List<AnalyticsBudgetSlice> = emptyList(),
     val portfolioHealthPercent: Int = 0,
     val capacityRows: List<AnalyticsCapacityRow> = emptyList(),
-    val fromServer: Boolean = false,
 )
 
 class AnalyticsViewModel(
     private val projectRepository: ProjectRepository,
     private val riskRepository: RiskRepository,
     private val milestoneRepository: MilestoneRepository,
-    private val insightsRepository: InsightsRepository,
+    private val liveAnalyticsRepository: LiveAnalyticsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AnalyticsUiState())
@@ -83,38 +81,10 @@ class AnalyticsViewModel(
     val lastRefreshedAt: StateFlow<Long> = _lastRefreshedAt.asStateFlow()
 
     private val _selectedPeriod = MutableStateFlow(AnalyticsPeriod.MONTH)
-    private val remoteOverlay = MutableStateFlow<RemoteAnalyticsOverlay?>(null)
-
-    private val _syncError = MutableStateFlow<String?>(null)
-    val syncError: StateFlow<String?> = _syncError.asStateFlow()
-
-    private val _executiveReports = MutableStateFlow<List<ExecutiveReportSummary>>(emptyList())
-    val executiveReports: StateFlow<List<ExecutiveReportSummary>> = _executiveReports.asStateFlow()
-
-    fun clearSyncError() {
-        _syncError.value = null
-    }
 
     fun markRefreshed() {
-        refreshRemoteInsights()
         _lastRefreshedAt.value = System.currentTimeMillis()
-    }
-
-    private fun refreshRemoteInsights() {
-        viewModelScope.launch {
-            insightsRepository.fetchAnalyticsOverlay().fold(
-                onSuccess = { remoteOverlay.value = it },
-                onFailure = { error -> _syncError.value = error.message },
-            )
-            insightsRepository.fetchExecutiveReports().fold(
-                onSuccess = { _executiveReports.value = it },
-                onFailure = { error ->
-                    if (_syncError.value == null) _syncError.value = error.message
-                },
-            )
-            riskRepository.refreshFromRemote()
-            projectRepository.refreshFromRemote()
-        }
+        viewModelScope.launch { liveAnalyticsRepository.refresh() }
     }
 
     fun setAnalyticsPeriod(period: AnalyticsPeriod) {
@@ -123,42 +93,49 @@ class AnalyticsViewModel(
     }
 
     init {
-        refreshRemoteInsights()
         viewModelScope.launch {
-            combine(
-                combine(
-                    projectRepository.observeAllTasks(),
-                    riskRepository.observeAllRisks(),
-                    milestoneRepository.observeAllMilestones(),
-                    projectRepository.observeProjects(),
-                    _selectedPeriod,
-                ) { tasks, risks, milestones, projects, period ->
-                    buildAnalyticsState(
-                        tasks = tasks,
-                        risks = risks,
-                        milestones = milestones,
-                        projects = projects,
-                        period = period,
-                    )
-                },
-                remoteOverlay,
-            ) { base, overlay ->
-                base.applyRemoteOverlay(overlay)
+            liveAnalyticsRepository.refresh()
+        }
+        viewModelScope.launch {
+            val localAnalytics = combine(
+                projectRepository.observeAllTasks(),
+                riskRepository.observeAllRisks(),
+                milestoneRepository.observeAllMilestones(),
+                projectRepository.observeProjects(),
+                _selectedPeriod,
+            ) { tasks, risks, milestones, projects, period ->
+                buildAnalyticsState(
+                    tasks = tasks,
+                    risks = risks,
+                    milestones = milestones,
+                    projects = projects,
+                    period = period,
+                )
+            }
+            combine(localAnalytics, liveAnalyticsRepository.summary) { local, remote ->
+                local.withRemoteSummary(remote)
             }.collect { analyticsState ->
                 _uiState.value = analyticsState
             }
         }
     }
 
-    private fun AnalyticsUiState.applyRemoteOverlay(overlay: RemoteAnalyticsOverlay?): AnalyticsUiState {
-        if (overlay == null) return this
+    private fun AnalyticsUiState.withRemoteSummary(remote: LiveAnalyticsSummary?): AnalyticsUiState {
+        if (remote == null) return this
         return copy(
-            portfolioHealthPercent = overlay.portfolioHealthPercent ?: portfolioHealthPercent,
-            operativeEfficiency = overlay.operativeEfficiency ?: operativeEfficiency,
-            activeCriticalRisks = overlay.activeCriticalRisks ?: activeCriticalRisks,
-            capacityRows = overlay.capacityRows ?: capacityRows,
-            budgetTotalUsd = overlay.budgetTotalUsd ?: budgetTotalUsd,
-            fromServer = true,
+            operativeEfficiency = remote.operativeEfficiency ?: operativeEfficiency,
+            activeCriticalRisks = remote.activeCriticalRisks ?: activeCriticalRisks,
+            globalProgress = remote.globalProgress ?: globalProgress,
+            totalProjects = remote.totalProjects ?: totalProjects,
+            projectsInProgress = remote.projectsInProgress ?: projectsInProgress,
+            projectsAtRisk = remote.projectsAtRisk ?: projectsAtRisk,
+            projectsCompleted = remote.projectsCompleted ?: projectsCompleted,
+            projectsOnTrack = remote.projectsOnTrack ?: projectsOnTrack,
+            schedulePerformanceIndex = remote.schedulePerformanceIndex ?: schedulePerformanceIndex,
+            costPerformanceIndex = remote.costPerformanceIndex ?: costPerformanceIndex,
+            openTasks = remote.openTasks ?: openTasks,
+            completedTasks = remote.completedTasks ?: completedTasks,
+            portfolioHealthPercent = remote.portfolioHealthPercent ?: portfolioHealthPercent,
         )
     }
 
@@ -367,7 +344,7 @@ class AnalyticsViewModel(
             projectRepository: ProjectRepository,
             riskRepository: RiskRepository,
             milestoneRepository: MilestoneRepository,
-            insightsRepository: InsightsRepository,
+            liveAnalyticsRepository: LiveAnalyticsRepository,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -376,7 +353,7 @@ class AnalyticsViewModel(
                         projectRepository,
                         riskRepository,
                         milestoneRepository,
-                        insightsRepository,
+                        liveAnalyticsRepository,
                     ) as T
                 }
             }

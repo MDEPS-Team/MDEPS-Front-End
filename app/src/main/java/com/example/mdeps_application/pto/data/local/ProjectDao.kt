@@ -14,6 +14,12 @@ interface ProjectDao {
     @Query("SELECT * FROM projects ORDER BY name ASC")
     fun observeProjects(): Flow<List<ProjectEntity>>
 
+    @Query("SELECT * FROM projects ORDER BY name ASC")
+    suspend fun getProjectsOnce(): List<ProjectEntity>
+
+    @Query("SELECT * FROM projects WHERE name = :name LIMIT 1")
+    suspend fun getProjectByName(name: String): ProjectEntity?
+
     @Query("SELECT COUNT(*) FROM projects WHERE status != 'COMPLETED'")
     fun observeActiveProjectCount(): Flow<Int>
 
@@ -40,6 +46,12 @@ interface ProjectDao {
 
     @Query("SELECT * FROM tasks ORDER BY id ASC")
     fun observeAllTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks ORDER BY id ASC")
+    suspend fun getAllTasksOnce(): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    suspend fun getTaskById(taskId: Long): TaskEntity?
 
     @Query("SELECT * FROM tasks WHERE project_id = :projectId ORDER BY id ASC")
     fun observeTasksByProjectId(projectId: Long): Flow<List<TaskEntity>>

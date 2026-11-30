@@ -6,4 +6,6 @@ data class Milestone(
     val title: String,
     val targetDate: Long,
     val isReached: Boolean,
+    val type: String = "",
+    val dateWire: String = "",
 )
