@@ -28,4 +28,17 @@ interface AuthRepository {
     suspend fun updateUserEmail(email: String)
 
     suspend fun clearSession()
+
+    /**
+     * Enlaza la huella del dispositivo a esta cuenta: guarda usuario y contraseña cifrados para
+     * que el inicio con huella entre a esta cuenta aunque se haya cerrado sesión.
+     * Reemplaza la cuenta enlazada anteriormente.
+     */
+    suspend fun enableBiometricLogin(username: String, password: String)
+
+    /** Usuario enlazado al inicio con huella, o null si nadie lo activó en este dispositivo. */
+    fun observeBiometricUsername(): Flow<String?>
+
+    /** Inicia sesión con la cuenta enlazada a la huella (pedir la huella antes es tarea de la UI). */
+    suspend fun loginWithBiometricCredentials(): Result<User>
 }

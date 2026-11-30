@@ -657,6 +657,14 @@
     <string name="reg_done_space">Initial workspace</string>
     <string name="reg_done_space_value">PMO Operations Atelier v2.4</string>
     <string name="reg_cta_enter">Enter my workspace</string>
+    <string name="reg_biometric_title">Sign in with your fingerprint</string>
+    <string name="reg_biometric_desc">Link this phone\'s fingerprint to your account to sign in without typing your password.</string>
+    <string name="reg_biometric_done_desc">Fingerprint linked to your account. Next time, just touch the sensor.</string>
+    <string name="reg_biometric_cta">Register my fingerprint</string>
+    <string name="reg_biometric_enabled">Fingerprint linked to your account</string>
+    <string name="reg_biometric_error">Could not link the fingerprint. Try again.</string>
+    <string name="login_biometric_offer_desc">Do you want to use this phone\'s fingerprint to sign in to this account next time?</string>
+    <string name="login_biometric_offer_later">Not now</string>
     <string name="reg_error_required">This field is required</string>
     <string name="reg_error_birth_date">Enter a valid date (you must be over 16)</string>
     <string name="reg_error_email">Enter a valid corporate email</string>

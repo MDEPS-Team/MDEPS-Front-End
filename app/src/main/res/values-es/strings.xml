@@ -657,6 +657,14 @@
     <string name="reg_done_space">Espacio inicial</string>
     <string name="reg_done_space_value">Atelier Operativo PMO v2.4</string>
     <string name="reg_cta_enter">Entrar a mi espacio</string>
+    <string name="reg_biometric_title">Inicia sesión con tu huella</string>
+    <string name="reg_biometric_desc">Enlaza la huella de este teléfono a tu cuenta para entrar sin escribir tu contraseña.</string>
+    <string name="reg_biometric_done_desc">Huella enlazada a tu cuenta. La próxima vez solo toca el sensor.</string>
+    <string name="reg_biometric_cta">Registrar mi huella</string>
+    <string name="reg_biometric_enabled">Huella enlazada a tu cuenta</string>
+    <string name="reg_biometric_error">No se pudo enlazar la huella. Inténtalo de nuevo.</string>
+    <string name="login_biometric_offer_desc">¿Quieres usar la huella de este teléfono para entrar a esta cuenta la próxima vez?</string>
+    <string name="login_biometric_offer_later">Ahora no</string>
     <string name="reg_error_required">Este campo es obligatorio</string>
     <string name="reg_error_birth_date">Ingresa una fecha válida (debes ser mayor de 16 años)</string>
     <string name="reg_error_email">Ingresa un correo corporativo válido</string>

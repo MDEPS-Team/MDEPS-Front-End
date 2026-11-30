@@ -29,7 +29,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.outlined.Window
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -101,11 +103,50 @@ fun LoginScreen(
     }
 
     var allowAutoEnter by rememberSaveable { mutableStateOf(false) }
+    // true cuando se entró con contraseña: es el único momento en que se puede enlazar la huella.
+    var passwordLogin by rememberSaveable { mutableStateOf(false) }
+    var offerBiometric by rememberSaveable { mutableStateOf(false) }
+    val biometricUsername by viewModel.biometricUsername.collectAsStateWithLifecycle()
+    val biometricEnabledMessage = stringResource(R.string.reg_biometric_enabled)
 
     LaunchedEffect(uiState.isAuthenticated, allowAutoEnter) {
         if (uiState.isAuthenticated && allowAutoEnter) {
+            val typedUser = corporateEmail.trim()
+            val canOffer = passwordLogin && fragmentActivity != null && password.isNotBlank() &&
+                !typedUser.equals(biometricUsername, ignoreCase = true)
+            if (canOffer) offerBiometric = true else onLoginSuccess()
+        }
+    }
+
+    if (offerBiometric) {
+        val finish: () -> Unit = {
+            offerBiometric = false
+            password = ""
             onLoginSuccess()
         }
+        AlertDialog(
+            onDismissRequest = finish,
+            icon = { Icon(Icons.Default.Fingerprint, contentDescription = null) },
+            title = { Text(stringResource(R.string.reg_biometric_title)) },
+            text = { Text(stringResource(R.string.login_biometric_offer_desc)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val activity = fragmentActivity ?: return@TextButton finish()
+                    BiometricHelper(activity).authenticate(
+                        onSuccess = {
+                            viewModel.enableBiometric(corporateEmail.trim(), password) { ok ->
+                                if (ok) coroutineScope.launch { snackbarHostState.showSnackbar(biometricEnabledMessage) }
+                                finish()
+                            }
+                        },
+                        onError = { _, _ -> finish() },
+                    )
+                }) { Text(stringResource(R.string.reg_biometric_cta)) }
+            },
+            dismissButton = {
+                TextButton(onClick = finish) { Text(stringResource(R.string.login_biometric_offer_later)) }
+            },
+        )
     }
 
     LaunchedEffect(uiState.errorMessage) {
@@ -231,6 +272,7 @@ fun LoginScreen(
                     enabled = !uiState.isLoading,
                     imeAction = ImeAction.Done,
                     keyboardActions = KeyboardActions(onDone = {
+                        passwordLogin = true
                         allowAutoEnter = true
                         viewModel.signIn(corporateEmail, password)
                     }),
@@ -255,6 +297,7 @@ fun LoginScreen(
                     VxButton(
                         text = stringResource(R.string.iam_login_sign_in),
                         onClick = {
+                            passwordLogin = true
                             allowAutoEnter = true
                             viewModel.signIn(corporateEmail, password)
                         },

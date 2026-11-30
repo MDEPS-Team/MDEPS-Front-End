@@ -3,6 +3,10 @@
 package com.example.mdeps_application.iam.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -199,7 +203,9 @@ fun RegisterFlowScreen(
                         }
                         RegistrationStep.PROFESSION -> ProfessionStep(state, viewModel)
                         RegistrationStep.ROLE -> RoleStep(state, viewModel)
-                        RegistrationStep.DONE -> DoneStep(state, onFinished)
+                        RegistrationStep.DONE -> DoneStep(state, viewModel, onFinished) { message ->
+                            scope.launch { snackbarHostState.showSnackbar(message) }
+                        }
                     }
                 }
             }
@@ -747,7 +753,12 @@ private fun RadioDot(selected: Boolean) {
 // ───────────────────────── PASO 5 · ÉXITO ─────────────────────────
 
 @Composable
-private fun DoneStep(state: RegistrationUiState, onFinished: () -> Unit) {
+private fun DoneStep(
+    state: RegistrationUiState,
+    vm: RegistrationViewModel,
+    onFinished: () -> Unit,
+    showMessage: (String) -> Unit,
+) {
     val d = state.draft
     val user = state.registeredUser
     val roleLabel = stringResource(
@@ -841,12 +852,90 @@ private fun DoneStep(state: RegistrationUiState, onFinished: () -> Unit) {
                 SummaryRow(label, value, Modifier.staggeredEnter(index, baseDelayMs = 600))
             }
         }
+        BiometricEnrollCard(state, vm, showMessage)
         VxButton(
             text = stringResource(R.string.reg_cta_enter),
             onClick = onFinished,
             leadingIcon = Icons.AutoMirrored.Filled.ArrowForward,
             modifier = Modifier.fillMaxWidth().staggeredEnter(0, baseDelayMs = 820),
         )
+    }
+}
+
+/** Enlaza la huella del dispositivo a la cuenta recién creada para entrar luego sin contraseña. */
+@Composable
+private fun BiometricEnrollCard(
+    state: RegistrationUiState,
+    vm: RegistrationViewModel,
+    showMessage: (String) -> Unit,
+) {
+    val fragmentActivity = LocalActivity.current as? FragmentActivity
+    val unavailable = stringResource(R.string.iam_biometric_unavailable)
+    val enabledMessage = stringResource(R.string.reg_biometric_enabled)
+    state.biometricErrorRes?.let { res ->
+        val message = stringResource(res)
+        LaunchedEffect(res) { showMessage(message) }
+    }
+    LaunchedEffect(state.biometricEnabled) {
+        if (state.biometricEnabled) showMessage(enabledMessage)
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Vx.Surface)
+            .border(1.dp, Vx.Line, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Fingerprint,
+                contentDescription = null,
+                tint = if (state.biometricEnabled) Vx.Green else Vx.Ink,
+                modifier = Modifier.size(28.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.reg_biometric_title),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Vx.Ink,
+                )
+                Text(
+                    stringResource(
+                        if (state.biometricEnabled) R.string.reg_biometric_done_desc else R.string.reg_biometric_desc,
+                    ),
+                    fontSize = 12.sp,
+                    color = Vx.Muted,
+                )
+            }
+        }
+        if (!state.biometricEnabled) {
+            VxButton(
+                text = stringResource(R.string.reg_biometric_cta),
+                style = VxButtonStyle.Secondary,
+                leadingIcon = Icons.Default.Fingerprint,
+                onClick = {
+                    if (fragmentActivity == null) {
+                        showMessage(unavailable)
+                    } else {
+                        BiometricHelper(fragmentActivity).authenticate(
+                            onSuccess = { vm.enableBiometric() },
+                            onError = { code, message ->
+                                val dismissed = code == BiometricPrompt.ERROR_USER_CANCELED ||
+                                    code == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                                if (!dismissed) {
+                                    showMessage(fragmentActivity.getString(R.string.iam_biometric_error, message))
+                                }
+                            },
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

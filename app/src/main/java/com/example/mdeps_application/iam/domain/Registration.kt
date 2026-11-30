@@ -27,6 +27,9 @@ data class RegistrationDraft(
     val role: PmoRole? = null,
 ) {
     val fullName: String get() = "${firstName.trim()} ${lastName.trim()}".trim()
+
+    /** Usuario con el que se crea la cuenta en el backend (y con el que luego se inicia sesión). */
+    val backendUsername: String get() = email.trim().substringBefore('@').trim()
 }
 
 object PasswordPolicy {
