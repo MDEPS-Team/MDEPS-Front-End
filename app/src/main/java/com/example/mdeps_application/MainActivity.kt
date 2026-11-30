@@ -149,7 +149,9 @@ private enum class AuthRoute { Splash, Login, Register, Recovery }
 @Composable
 fun VantagePmoApp() {
     // No recordar sesión entre reinicios fríos: obliga pantalla de acceso (email o biometría).
-    var sessionUnlocked by remember { mutableStateOf(false) }
+    // rememberSaveable sí sobrevive a la recreación de la Activity (cambio de idioma, rotación),
+    // que no es un reinicio frío: con remember, cambiar de idioma devolvía al login.
+    var sessionUnlocked by rememberSaveable { mutableStateOf(false) }
     var authRoute by rememberSaveable { mutableStateOf(AuthRoute.Splash) }
     // Cambia en cada entrada a un flujo para que su ViewModel arranque limpio.
     var flowNonce by rememberSaveable { mutableIntStateOf(0) }

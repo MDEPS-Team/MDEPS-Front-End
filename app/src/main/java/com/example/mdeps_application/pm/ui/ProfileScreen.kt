@@ -205,6 +205,7 @@ fun ProfileScreen(
 
             ProfileLanguagePreferenceSection(
                 selectedLanguage = state.operational.languageTag,
+                preferencesLoaded = state.operationalLoaded,
                 onLanguageChanged = viewModel::setLanguage,
             )
 

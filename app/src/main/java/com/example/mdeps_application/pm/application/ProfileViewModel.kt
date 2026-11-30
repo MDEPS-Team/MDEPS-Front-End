@@ -49,6 +49,8 @@ data class ProfilePortfolioMetrics(
 data class ProfileUiState(
     val user: User? = null,
     val operational: ProfileOperationalPrefs = ProfileOperationalPrefs(),
+    /** false hasta leer las preferencias guardadas; antes de eso [operational] son solo valores por defecto. */
+    val operationalLoaded: Boolean = false,
     val metrics: ProfilePortfolioMetrics = ProfilePortfolioMetrics(),
     val auditRecordCount: Int = 0,
     val passwordDaysAgo: Int = 42,
@@ -148,6 +150,7 @@ class ProfileViewModel(
             current.copy(
                 user = snapshot.user,
                 operational = snapshot.operational,
+                operationalLoaded = true,
                 metrics = metrics,
                 auditRecordCount = auditCount,
                 passwordDaysAgo = passwordDays,
