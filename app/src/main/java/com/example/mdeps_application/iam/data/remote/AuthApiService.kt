@@ -1,12 +1,13 @@
 package com.example.mdeps_application.iam.data.remote
 
-/**
- * Contract for the IAM REST API (e.g. POST /auth/login, POST /auth/refresh).
- * Implement with Retrofit or Ktor HttpClient and inject into the repository layer.
- */
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.POST
+
 interface AuthApiService {
+    @POST("api/v1/authentication/sign-in")
+    suspend fun login(@Body request: LoginRequestDto): LoginResponseDto
 
-    suspend fun login(request: LoginRequestDto): LoginResponseDto
-
-    suspend fun refreshToken(request: TokenRefreshRequestDto): TokenRefreshResponseDto
+    @POST("api/v1/authentication/sign-up")
+    suspend fun signUp(@Body request: SignUpRequestDto): Response<Unit>
 }

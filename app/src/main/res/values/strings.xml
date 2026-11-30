@@ -175,7 +175,6 @@
     <string name="pto_hub_clear_filters">Clear filters</string>
     <string name="pto_demo_project_name">Demo project %1$s</string>
     <string name="pto_demo_project_description">Sample portfolio record created for offline testing.</string>
-    <string name="pto_new_task_title">Task %1$d</string>
     <string name="pto_create_sheet_title">New initiative</string>
     <string name="pto_create_name_label">Initiative name</string>
     <string name="pto_create_description_label">Executive brief</string>

@@ -14,6 +14,15 @@ interface RiskDao {
     @Query("SELECT * FROM risks ORDER BY id ASC")
     fun observeAllRisks(): Flow<List<RiskEntity>>
 
+    @Query("SELECT * FROM risks ORDER BY id ASC")
+    suspend fun getAllRisksOnce(): List<RiskEntity>
+
+    @Query("SELECT * FROM risks WHERE project_id = :projectId ORDER BY id ASC")
+    suspend fun getRisksByProjectId(projectId: Long): List<RiskEntity>
+
+    @Query("SELECT * FROM risks WHERE id = :riskId LIMIT 1")
+    suspend fun getRiskById(riskId: Long): RiskEntity?
+
     @Query("SELECT * FROM risks WHERE project_id = :projectId ORDER BY id ASC")
     fun observeRisksByProjectId(projectId: Long): Flow<List<RiskEntity>>
 

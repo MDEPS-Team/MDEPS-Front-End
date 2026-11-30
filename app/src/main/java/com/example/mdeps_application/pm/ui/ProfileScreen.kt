@@ -203,7 +203,10 @@ fun ProfileScreen(
                 onDarkStudio = viewModel::setDarkStudio,
             )
 
-            ProfileLanguagePreferenceSection()
+            ProfileLanguagePreferenceSection(
+                selectedLanguage = state.operational.languageTag,
+                onLanguageChanged = viewModel::setLanguage,
+            )
 
             AccessGovernanceCard(
                 tenantId = viewModel.vantageTenantId(),

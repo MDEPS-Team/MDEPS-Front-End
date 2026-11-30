@@ -25,13 +25,14 @@ import com.example.mdeps_application.R
 fun ProjectQuickActionsSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    onAddTask: () -> Unit,
+    onAddTask: (title: String) -> Unit,
     onAddRisk: (title: String, description: String) -> Unit,
     onAddMilestone: (title: String) -> Unit,
 ) {
     if (!visible) return
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var taskTitle by rememberSaveable { mutableStateOf("") }
     var riskTitle by rememberSaveable { mutableStateOf("") }
     var riskDescription by rememberSaveable { mutableStateOf("") }
     var milestoneTitle by rememberSaveable { mutableStateOf("") }
@@ -45,14 +46,27 @@ fun ProjectQuickActionsSheet(
                 text = stringResource(R.string.pto_quick_actions_title),
                 fontWeight = FontWeight.Bold,
             )
+            OutlinedTextField(
+                value = taskTitle,
+                onValueChange = { taskTitle = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                label = { Text(stringResource(R.string.kb_field_title)) },
+                singleLine = true,
+            )
             Button(
                 onClick = {
-                    onAddTask()
-                    onDismiss()
+                    if (taskTitle.isNotBlank()) {
+                        onAddTask(taskTitle.trim())
+                        taskTitle = ""
+                        onDismiss()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
+                enabled = taskTitle.isNotBlank(),
             ) {
                 Text(text = stringResource(R.string.pto_quick_action_add_task))
             }

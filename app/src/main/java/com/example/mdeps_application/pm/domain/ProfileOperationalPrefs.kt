@@ -5,6 +5,7 @@ data class ProfileOperationalPrefs(
     val methodology: ProfileMethodology = ProfileMethodology.HYBRID,
     val digest: ProfileDigestFrequency = ProfileDigestFrequency.DAILY,
     val darkStudioTheme: Boolean = false,
+    val languageTag: String = "en",
     val workspace: ProfileWorkspacePrefs = ProfileWorkspacePrefs(),
     val passwordLastUpdatedAt: Long = System.currentTimeMillis() - (42L * 86_400_000L),
 )

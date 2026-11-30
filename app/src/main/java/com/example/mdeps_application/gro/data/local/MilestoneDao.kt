@@ -20,8 +20,14 @@ interface MilestoneDao {
     @Query("SELECT * FROM milestones WHERE project_id = :projectId ORDER BY target_date ASC")
     fun observeMilestonesByProjectId(projectId: Long): Flow<List<MilestoneEntity>>
 
+    @Query("SELECT * FROM milestones WHERE project_id = :projectId ORDER BY target_date ASC")
+    suspend fun getMilestonesByProjectId(projectId: Long): List<MilestoneEntity>
+
     @Query("SELECT * FROM milestones WHERE id = :milestoneId LIMIT 1")
     fun observeMilestoneById(milestoneId: Long): Flow<MilestoneEntity?>
+
+    @Query("SELECT * FROM milestones WHERE id = :milestoneId LIMIT 1")
+    suspend fun getMilestoneById(milestoneId: Long): MilestoneEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMilestone(milestone: MilestoneEntity): Long
