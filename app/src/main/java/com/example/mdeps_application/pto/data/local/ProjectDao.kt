@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -31,6 +32,13 @@ interface ProjectDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertProject(project: ProjectEntity): Long
+
+    /**
+     * Inserta o actualiza sin borrar la fila. REPLACE hace DELETE + INSERT y, por el
+     * `onDelete = CASCADE` de [TaskEntity], borraría las tareas del proyecto en cada sync.
+     */
+    @Upsert
+    suspend fun upsertProject(project: ProjectEntity)
 
     @Update
     suspend fun updateProject(project: ProjectEntity)
