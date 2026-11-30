@@ -30,11 +30,16 @@ private const val LANGUAGE_ES = "es"
 @Composable
 fun ProfileLanguagePreferenceSection(
     selectedLanguage: String,
+    preferencesLoaded: Boolean,
     onLanguageChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(selectedLanguage) {
-        if (resolveSelectedAppLanguage() != selectedLanguage) applyAppLanguage(selectedLanguage)
+    // Solo sincroniza con la preferencia ya guardada: antes de cargarla, selectedLanguage es el
+    // valor por defecto ("en") y aplicarlo recrearía la Activity con el idioma equivocado.
+    LaunchedEffect(selectedLanguage, preferencesLoaded) {
+        if (preferencesLoaded && resolveSelectedAppLanguage() != selectedLanguage) {
+            applyAppLanguage(selectedLanguage)
+        }
     }
     val englishLabel = stringResource(R.string.profile_language_en)
     val spanishLabel = stringResource(R.string.profile_language_es)

@@ -52,7 +52,7 @@ fun AnalyticsExportSheet(
     val context = LocalContext.current
     val exporter = PortfolioReportExporter(context)
     var range by rememberSaveable { mutableStateOf(AnalyticsExportRange.QUARTER) }
-    var format by rememberSaveable { mutableStateOf(AnalyticsExportFormat.CSV) }
+    var format by rememberSaveable { mutableStateOf(AnalyticsExportFormat.EXCEL) }
     var includeSquad by rememberSaveable { mutableStateOf(true) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -116,7 +116,7 @@ fun AnalyticsExportSheet(
                     onClick = {
                         val uri = exporter.export(uiState, range, format, includeSquad)
                         val share = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/*"
+                            type = format.mimeType
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -139,7 +139,7 @@ private fun rangeOptions() = listOf(
 )
 
 private fun formatOptions() = listOf(
-    AnalyticsExportFormat.CSV,
+    AnalyticsExportFormat.EXCEL,
     AnalyticsExportFormat.PDF_SUMMARY,
 )
 
@@ -150,11 +150,11 @@ private fun exportRangeLabelRes(range: AnalyticsExportRange): Int = when (range)
 }
 
 private fun exportFormatTitleRes(format: AnalyticsExportFormat): Int = when (format) {
-    AnalyticsExportFormat.CSV -> R.string.ass_export_format_csv_title
+    AnalyticsExportFormat.EXCEL -> R.string.ass_export_format_csv_title
     AnalyticsExportFormat.PDF_SUMMARY -> R.string.ass_export_format_pdf_title
 }
 
 private fun exportFormatDescRes(format: AnalyticsExportFormat): Int = when (format) {
-    AnalyticsExportFormat.CSV -> R.string.ass_export_format_csv_desc
+    AnalyticsExportFormat.EXCEL -> R.string.ass_export_format_csv_desc
     AnalyticsExportFormat.PDF_SUMMARY -> R.string.ass_export_format_pdf_desc
 }

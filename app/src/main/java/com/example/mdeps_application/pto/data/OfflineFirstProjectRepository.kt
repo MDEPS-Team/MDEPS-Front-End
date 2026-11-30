@@ -51,7 +51,8 @@ class OfflineFirstProjectRepository(
         val remote = runCatching {
             cacheRemoteProject(projectApi.createProject(project.toRemoteDto(emptyList())))
         }.getOrNull()
-        return projectDao.insertProject((remote ?: project).toEntity())
+        // Si el backend respondió, cacheRemoteProject ya lo guardó con su id remoto.
+        return remote?.id ?: projectDao.insertProject(project.toEntity())
     }
 
     override suspend fun updateProject(project: Project) {
@@ -59,7 +60,7 @@ class OfflineFirstProjectRepository(
         val remote = runCatching {
             cacheRemoteProject(projectApi.updateProject(project.id.toInt(), project.toRemoteDto(milestones)))
         }.getOrNull()
-        projectDao.insertProject((remote ?: project).toEntity())
+        projectDao.upsertProject((remote ?: project).toEntity())
     }
 
     override suspend fun deleteProject(projectId: Long) {
@@ -117,7 +118,7 @@ class OfflineFirstProjectRepository(
 
     private suspend fun cacheRemoteProject(dto: com.example.mdeps_application.pto.data.remote.ProjectDto): Project {
         val project = dto.toDomainProject()
-        projectDao.insertProject(project.toEntity())
+        projectDao.upsertProject(project.toEntity())
         dto.milestones.forEach { milestone ->
             val reached = milestoneDao.getMilestoneById(milestone.id)?.is_reached ?: false
             milestoneDao.insertMilestone(milestone.toEntity(project.id, reached))

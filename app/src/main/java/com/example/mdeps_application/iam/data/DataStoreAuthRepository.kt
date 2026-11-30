@@ -68,7 +68,7 @@ class DataStoreAuthRepository(
         }
         return runCatching {
             val email = draft.email.trim()
-            val username = email.substringBefore('@').trim()
+            val username = draft.backendUsername
             val dateOfBirth = LocalDate.of(
                 draft.birthYear.toInt(),
                 draft.birthMonth.toInt(),
@@ -193,10 +193,41 @@ class DataStoreAuthRepository(
     }
 
     override suspend fun clearSession() {
+        // La cuenta enlazada a la huella se conserva a propósito: es lo que permite volver a entrar.
         dataStore.edit { preferences ->
             preferences.remove(KEY_ACCESS_TOKEN)
             preferences.remove(KEY_REFRESH_TOKEN)
         }
+    }
+
+    override suspend fun enableBiometricLogin(username: String, password: String) {
+        val user = username.trim()
+        require(user.isNotBlank() && password.isNotBlank()) { "Username and password are required." }
+        val secret = KeystoreSecretCipher.encrypt(password)
+        dataStore.edit { preferences ->
+            preferences[KEY_BIOMETRIC_USERNAME] = user
+            preferences[KEY_BIOMETRIC_SECRET] = secret
+        }
+    }
+
+    override fun observeBiometricUsername(): Flow<String?> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_BIOMETRIC_USERNAME]?.takeIf { preferences[KEY_BIOMETRIC_SECRET] != null }
+        }
+
+    override suspend fun loginWithBiometricCredentials(): Result<User> {
+        val preferences = dataStore.data.first()
+        val username = preferences[KEY_BIOMETRIC_USERNAME]
+        val secret = preferences[KEY_BIOMETRIC_SECRET]
+        if (username.isNullOrBlank() || secret.isNullOrBlank()) {
+            return Result.failure(IllegalStateException("Biometric sign in is not enabled for any account."))
+        }
+        val password = runCatching { KeystoreSecretCipher.decrypt(secret) }.getOrElse {
+            // Clave del Keystore inválida (p. ej. se restauró un backup en otro equipo): pedir reactivar.
+            dataStore.edit { it.remove(KEY_BIOMETRIC_SECRET) }
+            return Result.failure(IllegalStateException("Biometric sign in must be enabled again."))
+        }
+        return login(Credentials(email = username, password = password))
     }
 
     companion object {
@@ -219,6 +250,8 @@ class DataStoreAuthRepository(
         private val KEY_USER_LOCATION = stringPreferencesKey("profile_user_location")
         private val KEY_USER_DATE_OF_BIRTH = stringPreferencesKey("profile_user_date_of_birth")
         private val KEY_PROFILE_ID = stringPreferencesKey("profile_resource_id")
+        private val KEY_BIOMETRIC_USERNAME = stringPreferencesKey("biometric_username")
+        private val KEY_BIOMETRIC_SECRET = stringPreferencesKey("biometric_secret")
 
         private val MOCK_USER = User(
             id = "usr-ent-88492",

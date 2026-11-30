@@ -31,6 +31,9 @@ data class RegistrationUiState(
     val isSubmitting: Boolean = false,
     val submitErrorRes: Int? = null,
     val registeredUser: User? = null,
+    /** La huella del dispositivo quedó enlazada a la cuenta recién creada. */
+    val biometricEnabled: Boolean = false,
+    val biometricErrorRes: Int? = null,
 )
 
 class RegistrationViewModel(
@@ -79,6 +82,17 @@ class RegistrationViewModel(
         }
         goTo(previous)
         return true
+    }
+
+    /** Llamar tras confirmar la huella en el BiometricPrompt, con la cuenta ya creada. */
+    fun enableBiometric() {
+        val state = _uiState.value
+        if (state.registeredUser == null || state.biometricEnabled) return
+        viewModelScope.launch {
+            runCatching { authRepository.enableBiometricLogin(state.draft.backendUsername, state.draft.password) }
+                .onSuccess { _uiState.update { it.copy(biometricEnabled = true, biometricErrorRes = null) } }
+                .onFailure { _uiState.update { it.copy(biometricErrorRes = R.string.reg_biometric_error) } }
+        }
     }
 
     fun clearSubmitError() {
