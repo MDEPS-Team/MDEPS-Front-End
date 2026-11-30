@@ -369,10 +369,7 @@ private fun ProjectDetailContent(
         ProjectQuickActionsSheet(
             visible = showQuickActions,
             onDismiss = { showQuickActions = false },
-            onAddTask = {
-                val title = context.getString(R.string.pto_new_task_title, tasks.size + 1)
-                onAddTaskClick(title)
-            },
+            onAddTask = onAddTaskClick,
             onAddRisk = onQuickAddRisk,
             onAddMilestone = onQuickAddMilestone,
         )

@@ -10,6 +10,7 @@ import com.example.mdeps_application.gro.domain.RiskRepository
 import com.example.mdeps_application.gro.domain.RiskSeverity
 import com.example.mdeps_application.gro.domain.RiskStatus
 import com.example.mdeps_application.gro.domain.GroSeedContentKeys
+import com.example.mdeps_application.ass.data.LiveAnalyticsRepository
 import com.example.mdeps_application.pto.domain.Project
 import com.example.mdeps_application.pto.domain.ProjectRepository
 import com.example.mdeps_application.pto.domain.ProjectStatus
@@ -67,6 +68,7 @@ class PtoViewModel(
     private val projectRepository: ProjectRepository,
     private val riskRepository: RiskRepository,
     private val milestoneRepository: MilestoneRepository,
+    private val liveAnalyticsRepository: LiveAnalyticsRepository,
 ) : ViewModel() {
 
     private val _projects = MutableStateFlow<List<Project>>(emptyList())
@@ -94,6 +96,7 @@ class PtoViewModel(
     }
 
     init {
+        viewModelScope.launch { liveAnalyticsRepository.refresh() }
         viewModelScope.launch {
             projectRepository.observeProjects().collect { projectList ->
                 _projects.value = projectList
@@ -103,10 +106,13 @@ class PtoViewModel(
             combine(
                 projectRepository.observeActiveProjectCount(),
                 projectRepository.observePendingTaskCount(),
-            ) { activeProjects, pendingTasks ->
+                liveAnalyticsRepository.summary,
+            ) { activeProjects, pendingTasks, remote ->
                 HomePortfolioMetrics(
-                    activeProjectCount = activeProjects,
-                    pendingTaskCount = pendingTasks,
+                    activeProjectCount = remote?.totalProjects?.let { total ->
+                        (total - (remote.projectsCompleted ?: 0)).coerceAtLeast(0)
+                    } ?: activeProjects,
+                    pendingTaskCount = remote?.openTasks ?: pendingTasks,
                 )
             }.collect { metrics ->
                 _homeMetrics.value = metrics
@@ -137,7 +143,8 @@ class PtoViewModel(
             combine(
                 projectRepository.observeProjects(),
                 projectRepository.observeAllTasks(),
-            ) { projects, tasks ->
+                liveAnalyticsRepository.summary,
+            ) { projects, tasks, remote ->
                 val tasksByProject = tasks.groupBy { it.projectId }
                 val items = projects.map { project ->
                     val projectTasks = tasksByProject[project.id].orEmpty()
@@ -161,11 +168,11 @@ class PtoViewModel(
                 }
                 PortfolioDashboard(
                     items = items,
-                    globalProgress = globalProgress,
-                    atRiskCount = projects.count { it.status == ProjectStatus.AT_RISK },
-                    inProgressCount = projects.count { it.status == ProjectStatus.IN_PROGRESS },
+                    globalProgress = remote?.globalProgress ?: globalProgress,
+                    atRiskCount = remote?.projectsAtRisk ?: projects.count { it.status == ProjectStatus.AT_RISK },
+                    inProgressCount = remote?.projectsInProgress ?: projects.count { it.status == ProjectStatus.IN_PROGRESS },
                     planningCount = projects.count { it.status == ProjectStatus.PLANNING },
-                    completedCount = projects.count { it.status == ProjectStatus.COMPLETED },
+                    completedCount = remote?.projectsCompleted ?: projects.count { it.status == ProjectStatus.COMPLETED },
                 )
             }.collect { dashboard ->
                 _portfolioDashboard.value = dashboard
@@ -290,12 +297,14 @@ class PtoViewModel(
     }
 
     fun addTask(projectId: Long, title: String) {
+        val realTitle = title.trim()
+        if (realTitle.isEmpty()) return
         viewModelScope.launch {
             projectRepository.insertTask(
                 Task(
                     id = 0L,
                     projectId = projectId,
-                    title = title,
+                    title = realTitle,
                     isCompleted = false,
                     evidencePhotoUri = null,
                 ),
@@ -326,6 +335,7 @@ class PtoViewModel(
             projectRepository: ProjectRepository,
             riskRepository: RiskRepository,
             milestoneRepository: MilestoneRepository,
+            liveAnalyticsRepository: LiveAnalyticsRepository,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -334,6 +344,7 @@ class PtoViewModel(
                         projectRepository = projectRepository,
                         riskRepository = riskRepository,
                         milestoneRepository = milestoneRepository,
+                        liveAnalyticsRepository = liveAnalyticsRepository,
                     ) as T
                 }
             }

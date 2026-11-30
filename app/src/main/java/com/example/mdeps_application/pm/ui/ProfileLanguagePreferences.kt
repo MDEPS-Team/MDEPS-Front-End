@@ -13,6 +13,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -27,8 +28,14 @@ private const val LANGUAGE_EN = "en"
 private const val LANGUAGE_ES = "es"
 
 @Composable
-fun ProfileLanguagePreferenceSection(modifier: Modifier = Modifier) {
-    val selectedLanguage = resolveSelectedAppLanguage()
+fun ProfileLanguagePreferenceSection(
+    selectedLanguage: String,
+    onLanguageChanged: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(selectedLanguage) {
+        if (resolveSelectedAppLanguage() != selectedLanguage) applyAppLanguage(selectedLanguage)
+    }
     val englishLabel = stringResource(R.string.profile_language_en)
     val spanishLabel = stringResource(R.string.profile_language_es)
     val englishA11y = stringResource(R.string.profile_a11y_language_en)
@@ -59,7 +66,10 @@ fun ProfileLanguagePreferenceSection(modifier: Modifier = Modifier) {
             ) {
                 SegmentedButton(
                     selected = selectedLanguage == LANGUAGE_EN,
-                    onClick = { applyAppLanguage(LANGUAGE_EN) },
+                    onClick = {
+                        applyAppLanguage(LANGUAGE_EN)
+                        onLanguageChanged(LANGUAGE_EN)
+                    },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                     modifier = Modifier.semantics { contentDescription = englishA11y },
                 ) {
@@ -67,7 +77,10 @@ fun ProfileLanguagePreferenceSection(modifier: Modifier = Modifier) {
                 }
                 SegmentedButton(
                     selected = selectedLanguage == LANGUAGE_ES,
-                    onClick = { applyAppLanguage(LANGUAGE_ES) },
+                    onClick = {
+                        applyAppLanguage(LANGUAGE_ES)
+                        onLanguageChanged(LANGUAGE_ES)
+                    },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                     modifier = Modifier.semantics { contentDescription = spanishA11y },
                 ) {

@@ -175,7 +175,6 @@
     <string name="pto_hub_clear_filters">Quitar filtros</string>
     <string name="pto_demo_project_name">Proyecto demo %1$s</string>
     <string name="pto_demo_project_description">Registro de ejemplo del portafolio para pruebas offline.</string>
-    <string name="pto_new_task_title">Tarea %1$d</string>
     <string name="pto_create_sheet_title">Nueva iniciativa</string>
     <string name="pto_create_name_label">Nombre de la iniciativa</string>
     <string name="pto_create_description_label">Resumen ejecutivo</string>

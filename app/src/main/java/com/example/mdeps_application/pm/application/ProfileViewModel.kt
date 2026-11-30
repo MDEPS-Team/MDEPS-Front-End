@@ -18,6 +18,8 @@ import com.example.mdeps_application.pm.domain.ProfileDigestFrequency
 import com.example.mdeps_application.pm.domain.ProfileMethodology
 import com.example.mdeps_application.pm.domain.ProfileOperationalPrefs
 import com.example.mdeps_application.pm.domain.ProfileRepository
+import com.example.mdeps_application.pm.data.RemoteProfileSyncRepository
+import com.example.mdeps_application.pm.data.UserSettingsSyncRepository
 import com.example.mdeps_application.iam.domain.AuthRepository
 import com.example.mdeps_application.iam.domain.User
 import com.example.mdeps_application.pto.domain.Project
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 data class ProfilePortfolioMetrics(
@@ -66,6 +69,8 @@ class ProfileViewModel(
     private val riskRepository: RiskRepository,
     private val milestoneRepository: MilestoneRepository,
     private val governancePreferencesStore: GovernancePreferencesStore,
+    private val remoteProfileRepository: RemoteProfileSyncRepository,
+    private val userSettingsRepository: UserSettingsSyncRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -74,9 +79,16 @@ class ProfileViewModel(
     private val _events = MutableSharedFlow<ProfileEvent>(extraBufferCapacity = 2)
     val events: SharedFlow<ProfileEvent> = _events.asSharedFlow()
 
-    private var prefsHydrated = false
-
     init {
+        viewModelScope.launch { userSettingsRepository.syncFromRemote() }
+        viewModelScope.launch {
+            authRepository.observeUserProfile().first()?.let { user ->
+                val userId = user.id.toIntOrNull()
+                if (userId != null && user.email.isNotBlank()) {
+                    remoteProfileRepository.sync(userId, user.email)
+                }
+            }
+        }
         viewModelScope.launch {
             val core = combine(
                 authRepository.observeUserProfile(),
@@ -133,13 +145,9 @@ class ProfileViewModel(
             .toInt()
             .coerceAtLeast(0)
         _uiState.update { current ->
-            val operational = if (prefsHydrated) current.operational else snapshot.operational
-            if (!prefsHydrated) {
-                prefsHydrated = true
-            }
             current.copy(
                 user = snapshot.user,
-                operational = operational,
+                operational = snapshot.operational,
                 metrics = metrics,
                 auditRecordCount = auditCount,
                 passwordDaysAgo = passwordDays,
@@ -212,21 +220,32 @@ class ProfileViewModel(
 
     fun setTimezone(key: String) {
         _uiState.update { it.copy(operational = it.operational.copy(timezoneKey = key)) }
+        persistOperationalPrefs()
     }
 
     fun setMethodology(methodology: ProfileMethodology) {
         _uiState.update { it.copy(operational = it.operational.copy(methodology = methodology)) }
+        persistOperationalPrefs()
     }
 
     fun setDigest(digest: ProfileDigestFrequency) {
         _uiState.update { it.copy(operational = it.operational.copy(digest = digest)) }
+        persistOperationalPrefs()
     }
 
     fun setDarkStudio(enabled: Boolean) {
         _uiState.update { it.copy(operational = it.operational.copy(darkStudioTheme = enabled)) }
-        viewModelScope.launch {
-            profileRepository.saveOperationalPrefs(_uiState.value.operational)
-        }
+        persistOperationalPrefs()
+    }
+
+    fun setLanguage(languageTag: String) {
+        _uiState.update { it.copy(operational = it.operational.copy(languageTag = languageTag)) }
+        persistOperationalPrefs()
+    }
+
+    private fun persistOperationalPrefs() {
+        val prefs = _uiState.value.operational
+        viewModelScope.launch { userSettingsRepository.saveAndSync(prefs) }
     }
 
     fun setDraftEmail(email: String) {
@@ -237,10 +256,14 @@ class ProfileViewModel(
         viewModelScope.launch {
             val state = _uiState.value
             _uiState.update { it.copy(isSaving = true) }
-            profileRepository.saveOperationalPrefs(state.operational)
+            userSettingsRepository.saveAndSync(state.operational)
             val email = state.draftEmail.trim()
-            if (email.isNotBlank() && email != state.user?.email) {
-                authRepository.updateUserEmail(email)
+            val currentUser = state.user
+            if (currentUser != null && email.isNotBlank()) {
+                val editedUser = currentUser.copy(email = email)
+                remoteProfileRepository.update(editedUser).onFailure {
+                    authRepository.updateUserEmail(email)
+                }
             }
             _uiState.update { it.copy(isSaving = false) }
             _events.emit(ProfileEvent.Saved)
@@ -277,6 +300,8 @@ class ProfileViewModel(
             riskRepository: RiskRepository,
             milestoneRepository: MilestoneRepository,
             governancePreferencesStore: GovernancePreferencesStore,
+            remoteProfileRepository: RemoteProfileSyncRepository,
+            userSettingsRepository: UserSettingsSyncRepository,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
@@ -288,6 +313,8 @@ class ProfileViewModel(
                         riskRepository,
                         milestoneRepository,
                         governancePreferencesStore,
+                        remoteProfileRepository,
+                        userSettingsRepository,
                     ) as T
                 }
             }

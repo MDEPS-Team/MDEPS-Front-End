@@ -15,4 +15,6 @@ data class MilestoneEntity(
     val title: String,
     val target_date: Long,
     val is_reached: Boolean,
+    val type: String = "",
+    val date_wire: String = "",
 )

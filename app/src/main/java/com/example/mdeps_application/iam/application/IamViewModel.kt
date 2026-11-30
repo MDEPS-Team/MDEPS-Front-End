@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.mdeps_application.iam.domain.AuthRepository
 import com.example.mdeps_application.iam.domain.Credentials
-import com.example.mdeps_application.iam.domain.Token
 import com.example.mdeps_application.iam.domain.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +48,6 @@ class IamViewModel(
             val result = authRepository.login(Credentials(email = email.trim(), password = password))
             result.fold(
                 onSuccess = { user ->
-                    persistSession(user)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -76,20 +74,11 @@ class IamViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             runCatching {
-                val storedToken = authRepository.getToken().first()
-                if (storedToken != null) {
-                    // REST hook: authApiService.refreshToken(TokenRefreshRequestDto(...))
-                    require(storedToken.accessToken.isNotBlank()) { "Stored session is invalid." }
-                }
-                authRepository.login(
-                    Credentials(
-                        email = BIOMETRIC_BOOTSTRAP_EMAIL,
-                        password = BIOMETRIC_BOOTSTRAP_PASSWORD,
-                    ),
-                ).getOrThrow()
+                val storedToken = requireNotNull(authRepository.getToken().first()) { "No stored session." }
+                require(storedToken.accessToken.isNotBlank()) { "Stored session is invalid." }
+                requireNotNull(authRepository.observeUserProfile().first()) { "No stored profile." }
             }.fold(
                 onSuccess = { user ->
-                    persistSession(user)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -139,20 +128,7 @@ class IamViewModel(
         }
     }
 
-    private suspend fun persistSession(user: User) {
-        authRepository.saveUserProfile(user)
-        authRepository.saveToken(
-            Token(
-                accessToken = "mock-access-${user.id}",
-                refreshToken = "mock-refresh-${user.id}",
-            ),
-        )
-    }
-
     companion object {
-        private const val BIOMETRIC_BOOTSTRAP_EMAIL = "biometric@vantage.internal"
-        private const val BIOMETRIC_BOOTSTRAP_PASSWORD = "biometric-gate"
-
         fun factory(authRepository: AuthRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

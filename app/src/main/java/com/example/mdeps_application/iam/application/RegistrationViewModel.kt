@@ -8,7 +8,6 @@ import com.example.mdeps_application.iam.domain.AuthRepository
 import com.example.mdeps_application.iam.domain.EmailPolicy
 import com.example.mdeps_application.iam.domain.PasswordPolicy
 import com.example.mdeps_application.iam.domain.RegistrationDraft
-import com.example.mdeps_application.iam.domain.Token
 import com.example.mdeps_application.iam.domain.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,9 +96,6 @@ class RegistrationViewModel(
             authRepository.register(_uiState.value.draft).fold(
                 onSuccess = { user ->
                     authRepository.saveUserProfile(user)
-                    authRepository.saveToken(
-                        Token(accessToken = "mock-access-${user.id}", refreshToken = "mock-refresh-${user.id}"),
-                    )
                     _uiState.update {
                         it.copy(isSubmitting = false, registeredUser = user, step = RegistrationStep.DONE)
                     }
