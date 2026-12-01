@@ -909,19 +909,22 @@
     <string name="terms_link">Read Terms and Conditions</string>
     <string name="terms_close">Close</string>
     <string name="terms_updated">Last updated: November 30, 2026</string>
+    <string name="terms_accept_hint">Read the articles. You must accept them to create your account.</string>
+    <string name="terms_accept">I accept the Terms</string>
+    <string name="terms_reject">I do not accept</string>
     <string-array name="terms_headings">
-        <item>1. Purpose</item>
-        <item>2. Acceptance</item>
-        <item>3. Account</item>
-        <item>4. Permitted use</item>
-        <item>5. Data we process</item>
-        <item>6. Why we process it</item>
-        <item>7. Data protection</item>
-        <item>8. Storage</item>
-        <item>9. External services</item>
-        <item>10. Device permissions</item>
-        <item>11. Availability and liability</item>
-        <item>12. Changes and contact</item>
+        <item>Article 1. Purpose</item>
+        <item>Article 2. Acceptance</item>
+        <item>Article 3. Account</item>
+        <item>Article 4. Permitted use</item>
+        <item>Article 5. Data we process</item>
+        <item>Article 6. Why we process it</item>
+        <item>Article 7. Data protection</item>
+        <item>Article 8. Storage</item>
+        <item>Article 9. External services</item>
+        <item>Article 10. Device permissions</item>
+        <item>Article 11. Availability and liability</item>
+        <item>Article 12. Changes and contact</item>
     </string-array>
     <string-array name="terms_bodies">
         <item>Vantage PMO is an application built by the MDEPS team as an academic project at UPC to manage projects, tasks, risks, milestones and indicators.</item>

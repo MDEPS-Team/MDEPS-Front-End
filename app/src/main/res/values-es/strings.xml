@@ -909,19 +909,22 @@
     <string name="terms_link">Leer Términos y Condiciones</string>
     <string name="terms_close">Cerrar</string>
     <string name="terms_updated">Última actualización: 30 de noviembre de 2026</string>
+    <string name="terms_accept_hint">Lee los artículos. Para crear tu cuenta debes aceptarlos.</string>
+    <string name="terms_accept">Acepto los Términos</string>
+    <string name="terms_reject">No acepto</string>
     <string-array name="terms_headings">
-        <item>1. Objeto</item>
-        <item>2. Aceptación</item>
-        <item>3. Cuenta</item>
-        <item>4. Uso permitido</item>
-        <item>5. Datos que tratamos</item>
-        <item>6. Finalidad</item>
-        <item>7. Protección de datos</item>
-        <item>8. Almacenamiento</item>
-        <item>9. Servicios externos</item>
-        <item>10. Permisos del dispositivo</item>
-        <item>11. Disponibilidad y responsabilidad</item>
-        <item>12. Cambios y contacto</item>
+        <item>Artículo 1. Objeto</item>
+        <item>Artículo 2. Aceptación</item>
+        <item>Artículo 3. Cuenta</item>
+        <item>Artículo 4. Uso permitido</item>
+        <item>Artículo 5. Datos que tratamos</item>
+        <item>Artículo 6. Finalidad</item>
+        <item>Artículo 7. Protección de datos</item>
+        <item>Artículo 8. Almacenamiento</item>
+        <item>Artículo 9. Servicios externos</item>
+        <item>Artículo 10. Permisos del dispositivo</item>
+        <item>Artículo 11. Disponibilidad y responsabilidad</item>
+        <item>Artículo 12. Cambios y contacto</item>
     </string-array>
     <string-array name="terms_bodies">
         <item>Vantage PMO es una aplicación desarrollada por el equipo MDEPS como trabajo académico de la UPC para gestionar proyectos, tareas, riesgos, hitos e indicadores.</item>

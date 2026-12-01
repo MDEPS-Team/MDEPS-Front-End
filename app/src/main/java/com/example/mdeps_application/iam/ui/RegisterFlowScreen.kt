@@ -133,6 +133,21 @@ fun RegisterFlowScreen(
     val goBack: () -> Unit = { if (!viewModel.back()) onExit() }
     BackHandler(enabled = state.step != RegistrationStep.DONE) { goBack() }
 
+    // El registro empieza con el modal de términos; rechazarlos regresa al inicio de sesión.
+    var askTerms by rememberSaveable { mutableStateOf(!state.draft.acceptedTerms) }
+    if (askTerms) {
+        TermsAcceptanceDialog(
+            onAccept = {
+                viewModel.update { it.copy(acceptedTerms = true) }
+                askTerms = false
+            },
+            onReject = {
+                askTerms = false
+                onExit()
+            },
+        )
+    }
+
     state.submitErrorRes?.let { res ->
         val message = stringResource(res)
         LaunchedEffect(res) {
@@ -434,19 +449,33 @@ private fun OrDivider() {
 @Composable
 private fun TermsRow(checked: Boolean, error: String?, onToggle: () -> Unit) {
     var showTerms by rememberSaveable { mutableStateOf(false) }
+    var askAccept by rememberSaveable { mutableStateOf(false) }
     if (showTerms) TermsDialog(onDismiss = { showTerms = false })
+    if (askAccept) {
+        TermsAcceptanceDialog(
+            onAccept = {
+                askAccept = false
+                onToggle()
+            },
+            onReject = { askAccept = false },
+        )
+    }
+    // Marcar la casilla siempre pasa por el modal con los artículos.
+    fun toggle() {
+        if (checked) onToggle() else askAccept = true
+    }
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(role = Role.Checkbox, onClick = onToggle)
+                .clickable(role = Role.Checkbox, onClick = { toggle() })
                 .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(
                 checked = checked,
-                onCheckedChange = { onToggle() },
+                onCheckedChange = { toggle() },
                 colors = CheckboxDefaults.colors(checkedColor = Vx.Ink, checkmarkColor = Vx.Surface),
             )
             Text(

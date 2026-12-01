@@ -19,6 +19,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
@@ -34,8 +42,6 @@ import com.example.mdeps_application.ui.Vx
 /** Términos y Condiciones a pantalla completa; se abre desde el registro y desde el perfil. */
 @Composable
 fun TermsDialog(onDismiss: () -> Unit) {
-    val headings = stringArrayResource(R.array.terms_headings)
-    val bodies = stringArrayResource(R.array.terms_bodies)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -59,24 +65,65 @@ fun TermsDialog(onDismiss: () -> Unit) {
                 )
             },
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item { Text(stringResource(R.string.terms_updated), color = Vx.Muted, fontSize = 12.sp) }
-                items(headings.indices.toList()) { index ->
-                    Column(Modifier.fillMaxWidth()) {
-                        Text(headings[index], color = Vx.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            bodies[index],
-                            color = Vx.Ink,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+            TermsArticles(Modifier.fillMaxSize().padding(padding), PaddingValues(20.dp))
+        }
+    }
+}
+
+/** Modal del registro: muestra los artículos y obliga a aceptar o rechazar. */
+@Composable
+fun TermsAcceptanceDialog(onAccept: () -> Unit, onReject: () -> Unit) {
+    Dialog(
+        onDismissRequest = onReject,
+        properties = DialogProperties(dismissOnClickOutside = false),
+    ) {
+        Surface(shape = RoundedCornerShape(24.dp), color = Vx.Surface) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).padding(20.dp)) {
+                Text(stringResource(R.string.terms_title), color = Vx.Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.terms_accept_hint),
+                    color = Vx.Muted,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+                )
+                HorizontalDivider(color = Vx.Line)
+                TermsArticles(Modifier.fillMaxWidth().weight(1f), PaddingValues(vertical = 12.dp))
+                HorizontalDivider(color = Vx.Line)
+                Button(
+                    onClick = onAccept,
+                    colors = ButtonDefaults.buttonColors(containerColor = Vx.Ink, contentColor = Vx.Surface),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.terms_accept), fontWeight = FontWeight.SemiBold)
                 }
+                TextButton(onClick = onReject, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.terms_reject), color = Vx.Muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TermsArticles(modifier: Modifier, contentPadding: PaddingValues) {
+    val headings = stringArrayResource(R.array.terms_headings)
+    val bodies = stringArrayResource(R.array.terms_bodies)
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { Text(stringResource(R.string.terms_updated), color = Vx.Muted, fontSize = 12.sp) }
+        items(headings.indices.toList()) { index ->
+            Column(Modifier.fillMaxWidth()) {
+                Text(headings[index], color = Vx.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    bodies[index],
+                    color = Vx.Ink,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }
